@@ -27,27 +27,30 @@ app.use(helmet());
 
 // Enable CORS
 const allowedOrigins = [
-  process.env.CLIENT_URL,
   'http://localhost:5173',
   'http://localhost:3000'
-].filter(Boolean);
+];
+if (process.env.CLIENT_URL) {
+  allowedOrigins.push(process.env.CLIENT_URL.replace(/\/$/, ''));
+}
 
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow requests with no origin (like curl, postman, mobile apps)
+    // Allow requests with no origin (like mobile apps or curl)
     if (!origin) return callback(null, true);
     
-    const isAllowed = allowedOrigins.includes(origin) || 
-                      /^https:\/\/expense-tracking-.*\.vercel\.app$/.test(origin);
-                      
-    if (isAllowed) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
+    const cleanOrigin = origin.replace(/\/$/, '');
+    if (
+      allowedOrigins.includes(cleanOrigin) || 
+      cleanOrigin.endsWith('.vercel.app')
+    ) {
+      return callback(null, true);
     }
+    return callback(new Error('Not allowed by CORS'), false);
   },
   credentials: true
 }));
+
 
 // Rate limiting
 const limiter = rateLimit({
