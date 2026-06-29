@@ -65,10 +65,16 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Mount routers
+// Mount routers (v1 prefix and root fallback prefix)
 app.use('/api/v1/auth', authRoutes);
+app.use('/auth', authRoutes);
+
 app.use('/api/v1/transactions', transactionRoutes);
+app.use('/transactions', transactionRoutes);
+
 app.use('/api/v1/reports', reportRoutes);
+app.use('/reports', reportRoutes);
+
 
 // Root Welcome endpoint
 app.get('/', (req, res) => {
