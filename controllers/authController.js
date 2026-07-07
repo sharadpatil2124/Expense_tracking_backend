@@ -49,26 +49,24 @@ const registerUser = async (req, res, next) => {
     });
 
     if (user) {
-      // Send verification email
-      try {
-        await sendEmail({
-          to: user.email,
-          subject: 'WealthFlow - Verify Your Email Address',
-          htmlContent: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
-              <h2 style="color: #7c3aed; text-align: center;">Welcome to WealthFlow!</h2>
-              <p>Hi ${user.name},</p>
-              <p>Thank you for registering. Please verify your email address by entering the following 6-digit One-Time Password (OTP):</p>
-              <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
-                <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #7c3aed;">${otp}</span>
-              </div>
-              <p style="color: #64748b; font-size: 12px; text-align: center;">This OTP is valid for 10 minutes. Do not share this code with anyone.</p>
+      // Send verification email asynchronously (non-blocking)
+      sendEmail({
+        to: user.email,
+        subject: 'WealthFlow - Verify Your Email Address',
+        htmlContent: `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+            <h2 style="color: #7c3aed; text-align: center;">Welcome to WealthFlow!</h2>
+            <p>Hi ${user.name},</p>
+            <p>Thank you for registering. Please verify your email address by entering the following 6-digit One-Time Password (OTP):</p>
+            <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
+              <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #7c3aed;">${otp}</span>
             </div>
-          `
-        });
-      } catch (emailErr) {
+            <p style="color: #64748b; font-size: 12px; text-align: center;">This OTP is valid for 10 minutes. Do not share this code with anyone.</p>
+          </div>
+        `
+      }).catch((emailErr) => {
         console.error('Failed to send verification email during signup:', emailErr);
-      }
+      });
 
       res.status(201).json({
         success: true,
@@ -115,33 +113,32 @@ const loginUser = async (req, res, next) => {
     // Check if email is verified
     if (!user.isVerified) {
       // Generate a new OTP automatically on unverified login
-      try {
-        const { otp, hash } = generateOTP();
-        const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+      const { otp, hash } = generateOTP();
+      const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
 
-        user.verificationOTP = hash;
-        user.verificationOTPExpires = otpExpiry;
-        user.verificationOTPAttempts = 0;
-        await user.save();
+      user.verificationOTP = hash;
+      user.verificationOTPExpires = otpExpiry;
+      user.verificationOTPAttempts = 0;
+      await user.save();
 
-        await sendEmail({
-          to: user.email,
-          subject: 'WealthFlow - Verify Your Email Address',
-          htmlContent: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
-              <h2 style="color: #7c3aed; text-align: center;">WealthFlow - Email Verification</h2>
-              <p>Hi ${user.name},</p>
-              <p>Please verify your email address to log in. Your One-Time Password (OTP) is:</p>
-              <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
-                <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #7c3aed;">${otp}</span>
-              </div>
-              <p style="color: #64748b; font-size: 12px; text-align: center;">This OTP is valid for 10 minutes.</p>
+      // Send verification email asynchronously (non-blocking)
+      sendEmail({
+        to: user.email,
+        subject: 'WealthFlow - Verify Your Email Address',
+        htmlContent: `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+            <h2 style="color: #7c3aed; text-align: center;">WealthFlow - Email Verification</h2>
+            <p>Hi ${user.name},</p>
+            <p>Please verify your email address to log in. Your One-Time Password (OTP) is:</p>
+            <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
+              <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #7c3aed;">${otp}</span>
             </div>
-          `
-        });
-      } catch (emailErr) {
+            <p style="color: #64748b; font-size: 12px; text-align: center;">This OTP is valid for 10 minutes.</p>
+          </div>
+        `
+      }).catch((emailErr) => {
         console.error('Failed to send login verification email:', emailErr);
-      }
+      });
 
       return res.status(401).json({
         success: false,
@@ -440,30 +437,24 @@ const resendOTP = async (req, res, next) => {
     user.verificationOTPAttempts = 0;
     await user.save();
 
-    // Send verification email
-    try {
-      await sendEmail({
-        to: user.email,
-        subject: 'WealthFlow - Verify Your Email Address',
-        htmlContent: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
-            <h2 style="color: #7c3aed; text-align: center;">WealthFlow Verification Code</h2>
-            <p>Hi ${user.name},</p>
-            <p>Your new One-Time Password (OTP) for verification is:</p>
-            <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
-              <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #7c3aed;">${otp}</span>
-            </div>
-            <p style="color: #64748b; font-size: 12px; text-align: center;">This OTP is valid for 10 minutes. Do not share this code.</p>
+    // Send verification email asynchronously (non-blocking)
+    sendEmail({
+      to: user.email,
+      subject: 'WealthFlow - Verify Your Email Address',
+      htmlContent: `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <h2 style="color: #7c3aed; text-align: center;">WealthFlow Verification Code</h2>
+          <p>Hi ${user.name},</p>
+          <p>Your new One-Time Password (OTP) for verification is:</p>
+          <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
+            <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #7c3aed;">${otp}</span>
           </div>
-        `
-      });
-    } catch (emailErr) {
+          <p style="color: #64748b; font-size: 12px; text-align: center;">This OTP is valid for 10 minutes. Do not share this code.</p>
+        </div>
+      `
+    }).catch((emailErr) => {
       console.error('Failed to send verification email resend:', emailErr);
-      return res.status(500).json({
-        success: false,
-        error: 'Failed to send verification email. Please try again.'
-      });
-    }
+    });
 
     res.status(200).json({
       success: true,
@@ -506,30 +497,24 @@ const forgotPassword = async (req, res, next) => {
     user.resetOTPAttempts = 0;
     await user.save();
 
-    // Send reset email
-    try {
-      await sendEmail({
-        to: user.email,
-        subject: 'WealthFlow - Reset Your Password',
-        htmlContent: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
-            <h2 style="color: #7c3aed; text-align: center;">Reset Your Password</h2>
-            <p>Hi ${user.name},</p>
-            <p>You requested a password reset. Please enter the following 6-digit One-Time Password (OTP) to reset your password:</p>
-            <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
-              <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #7c3aed;">${otp}</span>
-            </div>
-            <p style="color: #64748b; font-size: 12px; text-align: center;">This OTP is valid for 10 minutes. If you did not request this, please ignore this email.</p>
+    // Send reset email asynchronously (non-blocking)
+    sendEmail({
+      to: user.email,
+      subject: 'WealthFlow - Reset Your Password',
+      htmlContent: `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <h2 style="color: #7c3aed; text-align: center;">Reset Your Password</h2>
+          <p>Hi ${user.name},</p>
+          <p>You requested a password reset. Please enter the following 6-digit One-Time Password (OTP) to reset your password:</p>
+          <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
+            <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #7c3aed;">${otp}</span>
           </div>
-        `
-      });
-    } catch (emailErr) {
+          <p style="color: #64748b; font-size: 12px; text-align: center;">This OTP is valid for 10 minutes. If you did not request this, please ignore this email.</p>
+        </div>
+      `
+    }).catch((emailErr) => {
       console.error('Failed to send reset password email:', emailErr);
-      return res.status(500).json({
-        success: false,
-        error: 'Failed to send password reset email. Please try again.'
-      });
-    }
+    });
 
     res.status(200).json({
       success: true,
