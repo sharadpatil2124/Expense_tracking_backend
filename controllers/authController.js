@@ -27,10 +27,15 @@ const registerUser = async (req, res, next) => {
     // Check if user already exists
     const userExists = await User.findOne({ email });
     if (userExists) {
-      return res.status(400).json({
-        success: false,
-        error: 'User already exists with this email'
-      });
+      if (userExists.isVerified) {
+        return res.status(400).json({
+          success: false,
+          error: 'User already exists with this email'
+        });
+      } else {
+        // Delete the unverified user to allow retrying the signup process
+        await User.deleteOne({ _id: userExists._id });
+      }
     }
 
     // Generate Verification OTP and hash

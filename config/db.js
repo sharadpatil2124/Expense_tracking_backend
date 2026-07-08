@@ -2,7 +2,9 @@ const mongoose = require('mongoose');
 
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/expense-tracker');
+    const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/expense-tracker', {
+      serverSelectionTimeoutMS: 5000 // Time out after 5 seconds instead of 30 seconds
+    });
     
     console.log(`MongoDB Connected: ${conn.connection.host}`);
     
